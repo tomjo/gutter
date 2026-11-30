@@ -67,6 +67,7 @@ pub fn run() {
             commands::workspace::get_parent_dir,
             commands::settings::read_settings,
             commands::settings::write_settings,
+            commands::settings::list_system_fonts,
             commands::watcher::start_watcher,
             commands::watcher::stop_watcher,
             commands::export::export_html,

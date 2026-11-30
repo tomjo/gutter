@@ -30,3 +30,17 @@ pub fn write_settings(content: String) -> Result<(), String> {
     fs::write(settings_path(), &content)
         .map_err(|e| format!("Failed to write settings: {}", e))
 }
+#[tauri::command]
+pub async fn list_system_fonts() -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut families = font_kit::source::SystemSource::new()
+            .all_families()
+            .map_err(|error| error.to_string())?;
+        families.sort_unstable();
+        families.dedup();
+        Ok(families)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+

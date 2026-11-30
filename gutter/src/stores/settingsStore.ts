@@ -5,6 +5,8 @@ interface Settings {
   theme: "light" | "dark" | "system";
   fontSize: number;
   fontFamily: "serif" | "sans" | "mono";
+  systemFontFamily: string | null;
+  codeBlockFontFamily: string | null;
   autoSaveInterval: number;
   panelWidths: { fileTree: number; comments: number; history: number; tags: number };
   recentFiles: string[];
@@ -22,7 +24,8 @@ interface SettingsState extends Settings {
   setTheme: (theme: "light" | "dark" | "system") => void;
   cycleTheme: () => void;
   setFontSize: (size: number) => void;
-  setFontFamily: (family: "serif" | "sans" | "mono") => void;
+  setFontFamily: (family: "serif" | "sans" | "mono", systemFontFamily?: string) => void;
+  setCodeBlockFontFamily: (family: string | null) => void;
   setAutoSaveInterval: (ms: number) => void;
   setPanelWidth: (panel: "fileTree" | "comments" | "history" | "tags", width: number) => void;
   addRecentFile: (path: string) => void;
@@ -39,6 +42,8 @@ const defaults: Settings = {
   theme: "light",
   fontSize: 16,
   fontFamily: "serif",
+  systemFontFamily: null,
+  codeBlockFontFamily: null,
   autoSaveInterval: 0,
   panelWidths: { fileTree: 224, comments: 288, history: 288, tags: 288 },
   recentFiles: [],
@@ -61,6 +66,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       if (parsed.fontFamily && !["serif", "sans", "mono"].includes(parsed.fontFamily)) {
         parsed.fontFamily = "serif";
       }
+      if (typeof parsed.systemFontFamily !== "string") {
+        parsed.systemFontFamily = null;
+      }
+      if (typeof parsed.codeBlockFontFamily !== "string") {
+        parsed.codeBlockFontFamily = null;
+      }
       // Merge panelWidths with defaults so old configs get new keys
       if (parsed.panelWidths) {
         parsed.panelWidths = { ...defaults.panelWidths, ...parsed.panelWidths };
@@ -77,6 +88,8 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
       theme: state.theme,
       fontSize: state.fontSize,
       fontFamily: state.fontFamily,
+      systemFontFamily: state.systemFontFamily,
+      codeBlockFontFamily: state.codeBlockFontFamily,
       autoSaveInterval: state.autoSaveInterval,
       panelWidths: state.panelWidths,
       recentFiles: state.recentFiles,
@@ -110,8 +123,13 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     debouncedSave();
   },
 
-  setFontFamily: (fontFamily) => {
-    set({ fontFamily });
+  setFontFamily: (fontFamily, systemFontFamily) => {
+    set({ fontFamily, systemFontFamily: systemFontFamily ?? null });
+    debouncedSave();
+  },
+
+  setCodeBlockFontFamily: (codeBlockFontFamily) => {
+    set({ codeBlockFontFamily });
     debouncedSave();
   },
 

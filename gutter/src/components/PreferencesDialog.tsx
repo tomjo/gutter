@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { useSettingsStore } from "../stores/settingsStore";
 import type { Editor } from "@tiptap/react";
 
@@ -7,6 +8,48 @@ interface PreferencesDialogProps {
   editorRef: React.RefObject<{
     getEditor: () => Editor | null;
   } | null>;
+}
+
+const fontPresets = [
+  { label: "Serif", value: "serif" },
+  { label: "Sans", value: "sans" },
+  { label: "Mono", value: "mono" },
+] as const;
+
+function FontSelect({
+  label, presets, presetValue, systemFont, systemFonts, fontLoadFailed, onChange,
+}: {
+  label: string;
+  presets: readonly { label: string; value: string }[];
+  presetValue: string;
+  systemFont: string | null;
+  systemFonts: string[];
+  fontLoadFailed: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      className="max-w-[55%] rounded-md border border-[var(--editor-border)] bg-[var(--surface-primary)] px-2 py-1 text-[12px] text-[var(--text-primary)]"
+      value={systemFont ? `system:${systemFont}` : presetValue}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <optgroup label="Presets">
+        {presets.map(({ label, value }) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
+      </optgroup>
+      <optgroup label="Installed fonts">
+        {systemFont && !systemFonts.includes(systemFont) && (
+          <option value={`system:${systemFont}`}>{systemFont}</option>
+        )}
+        {systemFonts.map((font) => (
+          <option key={font} value={`system:${font}`}>{font}</option>
+        ))}
+        {fontLoadFailed && <option disabled>Couldn’t load installed fonts</option>}
+      </optgroup>
+    </select>
+  );
 }
 
 /* ── Segmented Control ── */
@@ -127,7 +170,10 @@ export function PreferencesDialog({ onClose, editorRef }: PreferencesDialogProps
     fontSize,
     setFontSize,
     fontFamily,
+    systemFontFamily,
     setFontFamily,
+    codeBlockFontFamily,
+    setCodeBlockFontFamily,
     editorWidth,
     setEditorWidth,
     lineHeight,
@@ -141,6 +187,21 @@ export function PreferencesDialog({ onClose, editorRef }: PreferencesDialogProps
     accentColor,
     setAccentColor,
   } = useSettingsStore();
+
+  const [systemFonts, setSystemFonts] = useState<string[]>([]);
+  const [fontLoadFailed, setFontLoadFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    invoke<string[]>("list_system_fonts")
+      .then((fonts) => {
+        if (active) setSystemFonts(fonts.sort((a, b) => a.localeCompare(b)));
+      })
+      .catch(() => {
+        if (active) setFontLoadFailed(true);
+      });
+    return () => { active = false; };
+  }, []);
 
   const authorRef = useRef<HTMLInputElement>(null);
 
@@ -265,14 +326,35 @@ export function PreferencesDialog({ onClose, editorRef }: PreferencesDialogProps
         </Row>
 
         <Row label="Editor font">
-          <SegmentedControl
-            options={[
-              { label: "Serif", value: "serif" },
-              { label: "Sans", value: "sans" },
-              { label: "Mono", value: "mono" },
-            ]}
-            value={fontFamily}
-            onChange={setFontFamily}
+          <FontSelect
+            label="Editor font"
+            presets={fontPresets}
+            presetValue={fontFamily}
+            systemFont={systemFontFamily}
+            systemFonts={systemFonts}
+            fontLoadFailed={fontLoadFailed}
+            onChange={(value) => {
+              const preset = fontPresets.find((item) => item.value === value);
+              if (preset) {
+                setFontFamily(preset.value);
+              } else if (value.startsWith("system:")) {
+                setFontFamily("serif", value.slice("system:".length));
+              }
+            }}
+          />
+        </Row>
+
+        <Row label="Code block font">
+          <FontSelect
+            label="Code block font"
+            presets={[{ label: "Default monospace", value: "default" }]}
+            presetValue="default"
+            systemFont={codeBlockFontFamily}
+            systemFonts={systemFonts}
+            fontLoadFailed={fontLoadFailed}
+            onChange={(value) => setCodeBlockFontFamily(
+              value.startsWith("system:") ? value.slice("system:".length) : null,
+            )}
           />
         </Row>
 

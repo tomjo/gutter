@@ -9,6 +9,8 @@ export function useThemeApplication() {
   const theme = useSettingsStore((s) => s.theme);
   const fontSize = useSettingsStore((s) => s.fontSize);
   const fontFamily = useSettingsStore((s) => s.fontFamily);
+  const systemFontFamily = useSettingsStore((s) => s.systemFontFamily);
+  const codeBlockFontFamily = useSettingsStore((s) => s.codeBlockFontFamily);
   const editorWidth = useSettingsStore((s) => s.editorWidth);
   const lineHeight = useSettingsStore((s) => s.lineHeight);
   const accentColor = useSettingsStore((s) => s.accentColor);
@@ -42,7 +44,12 @@ export function useThemeApplication() {
       sans: "var(--font-sans)",
       mono: '"SF Mono", "Fira Code", "Fira Mono", Menlo, monospace',
     };
-    root.style.setProperty("--editor-font-family", fontMap[fontFamily] || fontMap.serif);
+    const fallback = fontMap[fontFamily] || fontMap.serif;
+    // Quoting forces family names such as "Serif" to be treated as installed fonts.
+    const editorFont = systemFontFamily
+      ? `"${CSS.escape(systemFontFamily)}", ${fallback}`
+      : fallback;
+    root.style.setProperty("--editor-font-family", editorFont);
 
     const widthMap: Record<string, string> = {
       narrow: "36rem",
@@ -85,7 +92,14 @@ export function useThemeApplication() {
     root.style.setProperty("--accent-muted", `color-mix(in srgb, ${color} 50%, transparent)`);
     root.style.setProperty("--focus-shadow", `0 0 0 2px color-mix(in srgb, ${color} 15%, transparent)`);
     root.style.setProperty("--selection-bg", `color-mix(in srgb, ${color} 10%, transparent)`);
-  }, [fontSize, fontFamily, editorWidth, lineHeight, accentColor, theme]);
+  }, [fontSize, fontFamily, systemFontFamily, editorWidth, lineHeight, accentColor, theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      "--code-block-font-prefix",
+      codeBlockFontFamily ? `"${CSS.escape(codeBlockFontFamily)}",` : "",
+    );
+  }, [codeBlockFontFamily]);
 
   // Document title
   useEffect(() => {

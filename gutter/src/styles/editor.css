@@ -75,7 +75,6 @@
   padding: 1rem;
   margin: 0.75rem 0;
   overflow-x: auto;
-  font-family: "SF Mono", "Fira Code", "Fira Mono", Menlo, monospace;
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -84,6 +83,12 @@
   padding: 0;
   border-radius: 0;
   color: inherit;
+}
+
+.ProseMirror pre,
+.ProseMirror pre code,
+.ProseMirror .code-block-content {
+  font-family: var(--code-block-font-prefix,) "SF Mono", "Fira Code", "Fira Mono", Menlo, monospace;
 }
 
 .ProseMirror hr {
@@ -479,7 +484,6 @@
 .code-block-content {
   display: block;
   white-space: pre;
-  font-family: "SF Mono", Menlo, Consolas, monospace;
   padding: 0.75rem 1rem;
   overflow-x: auto;
   background: var(--code-block-bg);
