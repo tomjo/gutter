@@ -51,7 +51,12 @@ pub fn setup_menu(app: &App) -> Result<(), Box<dyn std::error::Error>> {
         .item(&save_as_template)
         .separator()
         .item(&export)
-        .separator()
+        .separator();
+
+    #[cfg(not(target_os = "macos"))]
+    let file_menu = file_menu.item(&preferences).separator();
+
+    let file_menu = file_menu
         .close_window()
         .build()?;
 
